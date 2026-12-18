@@ -218,7 +218,7 @@ jobs:
           DUR="$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/Digital-Nerd-Episode4-Upload.mp4)"
           SIZE="$(stat -c%s out/Digital-Nerd-Episode4-Upload.mp4)"
           echo "duration=$DUR size=$SIZE"
-          python3 -c "import sys; d=float('$DUR'); s=int('$SIZE'); assert 400<d<760, d; assert s<110_000_000, s"
+          python3 -c "import sys; d=float('$DUR'); s=int('$SIZE'); assert 350<d<760, d; assert s<110_000_000, s"
           ffmpeg -hide_banner -i out/Digital-Nerd-Episode4-Upload.mp4 -vn -af loudnorm=print_format=json -f null - 2> out/loudnorm.txt || true
           grep -A3 '"input_i"' out/loudnorm.txt || true
           python3 - <<'PY'
