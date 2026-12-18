@@ -14,7 +14,7 @@ on:
       narration_run:
         description: 'Reuse encrypted narration artifacts from this run id (blank = regenerate)'
         required: false
-        default: "50246194360"
+        default: ""
 permissions:
   contents: write
   actions: read
