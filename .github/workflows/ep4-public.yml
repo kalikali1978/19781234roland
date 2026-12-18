@@ -1,0 +1,249 @@
+name: ep4-public
+# PUBLIC-SAFE Episode 4 pipeline. Voice reference ships only as voice.enc
+# (AES-256-CBC, PBKDF2 600k, salted). Key lives ONLY in repo secret
+# EP4_AES_KEY. Narration + render-chunk artifacts are uploaded ENCRYPTED
+# only, because artifacts of a public repo are publicly downloadable.
+# Only the final assembled video (intended for YouTube) is public.
+on:
+  workflow_dispatch:
+    inputs:
+      chunks:
+        description: '"all" (15) or list like 01,02'
+        required: true
+        default: "all"
+permissions:
+  contents: write
+  actions: read
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        run: |
+          python3 - <<'PY'
+          import json, os
+          raw = "${{ inputs.chunks }}".strip()
+          all_chunks = [f"{i:02d}" for i in range(1, 16)]
+          picked = all_chunks if raw.lower() == "all" else [c.strip().zfill(2) for c in raw.replace(" ", ",").split(",") if c.strip()]
+          assert picked and all(c in all_chunks for c in picked), picked
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("matrix=" + json.dumps(picked) + "\n")
+          PY
+
+  narration:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: ${{ fromJson(needs.setup.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          sudo docker image prune --all --force || true
+      - name: Install ffmpeg (process step needs it)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+      - name: Decrypt voice reference (secret key, never printed)
+        env:
+          EP4_AES_KEY: ${{ secrets.EP4_AES_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "${EP4_AES_KEY:-}" ] || { echo "::error::EP4_AES_KEY secret is not set"; exit 1; }
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -pass env:EP4_AES_KEY -in voice.enc -out my_voice_ref_30s.wav
+          echo "voice decrypted: $(stat -c%s my_voice_ref_30s.wav) bytes"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cache model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: chatterbox-0.1.7-model
+      - name: Install Chatterbox + faster-whisper (CPU)
+        env:
+          PIP_NO_CACHE_DIR: "1"
+        run: |
+          pip install --no-cache-dir --quiet torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir --quiet "chatterbox-tts==0.1.7" soundfile faster-whisper numpy
+      - name: Generate chunk ${{ matrix.chunk }}
+        run: python generate_chunk.py --chunk "${{ matrix.chunk }}"
+      - name: Loudnorm -16 + whisper timings + ASR verify
+        run: python process_chunk.py --chunk "${{ matrix.chunk }}"
+      - name: Encrypt processed narration (public artifacts must not hold raw voice)
+        env:
+          EP4_AES_KEY: ${{ secrets.EP4_AES_KEY }}
+        run: |
+          set -euo pipefail
+          rm -f my_voice_ref_30s.wav
+          tar -cf processed.tar -C out \
+            "voice_${{ matrix.chunk }}.wav" "words_${{ matrix.chunk }}.json" \
+            "asr_${{ matrix.chunk }}.json" "chunk_${{ matrix.chunk }}.json"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -pass env:EP4_AES_KEY -in processed.tar \
+            -out "processed-chunk-${{ matrix.chunk }}.tar.enc"
+          rm -rf out processed.tar
+          ls -lh *.tar.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: processed-enc-${{ matrix.chunk }}
+          path: processed-chunk-${{ matrix.chunk }}.tar.enc
+          retention-days: 3
+          if-no-files-found: error
+
+  render:
+    needs: [setup, narration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: ${{ fromJson(needs.setup.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg + numpy (Chrome preinstalled)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq unzip
+          python3 -m pip install -q --no-cache-dir numpy
+          google-chrome --version; node --version; ffmpeg -version | head -1
+      - uses: actions/download-artifact@v4
+        with:
+          name: processed-enc-${{ matrix.chunk }}
+          path: enc
+      - name: Decrypt narration chunk
+        env:
+          EP4_AES_KEY: ${{ secrets.EP4_AES_KEY }}
+        run: |
+          set -euo pipefail
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -pass env:EP4_AES_KEY \
+            -in "enc/processed-chunk-${{ matrix.chunk }}.tar.enc" -out processed.tar
+          mkdir -p narration && tar -xf processed.tar -C narration && rm processed.tar
+          ls narration/
+          test -s "narration/voice_${{ matrix.chunk }}.wav"
+          test -s "narration/words_${{ matrix.chunk }}.json"
+      - name: Unpack render package + prepare chunk
+        run: |
+          set -euo pipefail
+          cat render-package.zip.part-* > render-package.zip
+          mkdir -p pkg && unzip -q -o render-package.zip -d pkg
+          cd pkg && python3 prepare_cloud.py "${{ matrix.chunk }}" "$GITHUB_WORKSPACE/narration"
+      - name: Render chunk ${{ matrix.chunk }}
+        run: |
+          set -o pipefail
+          cd pkg && mkdir -p out
+          export CHROME=$(which google-chrome || which chromium || which chromium-browser)
+          node render.mjs "${{ matrix.chunk }}" "out/chunk-${{ matrix.chunk }}.mp4" "out/qc-${{ matrix.chunk }}.jpg" 2>&1 | tee "out/render-${{ matrix.chunk }}.log"
+          test -s "out/chunk-${{ matrix.chunk }}.mp4" && test -s "out/qc-${{ matrix.chunk }}.jpg"
+      - name: Encrypt render chunk before upload
+        env:
+          EP4_AES_KEY: ${{ secrets.EP4_AES_KEY }}
+        run: |
+          set -euo pipefail
+          tar -cf render.tar -C pkg/out \
+            "chunk-${{ matrix.chunk }}.mp4" "qc-${{ matrix.chunk }}.jpg"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -pass env:EP4_AES_KEY -in render.tar \
+            -out "render-chunk-${{ matrix.chunk }}.tar.enc"
+          rm -rf render.tar pkg narration
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-enc-${{ matrix.chunk }}
+          path: render-chunk-${{ matrix.chunk }}.tar.enc
+          retention-days: 3
+          if-no-files-found: error
+
+  assemble:
+    needs: render
+    if: inputs.chunks == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq unzip zip
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: render-enc-*
+          path: enc
+          merge-multiple: true
+      - name: Decrypt render chunks
+        env:
+          EP4_AES_KEY: ${{ secrets.EP4_AES_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p chunks dl
+          for i in $(seq -w 1 15); do
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+              -pass env:EP4_AES_KEY -in "enc/render-chunk-${i}.tar.enc" -out "dl/rc-${i}.tar"
+            mkdir -p "dl/rc-${i}" && tar -xf "dl/rc-${i}.tar" -C "dl/rc-${i}"
+            test -s "dl/rc-${i}/chunk-${i}.mp4"
+            cp "dl/rc-${i}/chunk-${i}.mp4" "chunks/chunk-${i}.mp4"
+            cp "dl/rc-${i}/qc-${i}.jpg" "dl/qc-${i}.jpg" || true
+          done
+          ls -lh chunks/
+      - name: Concat, compress <110MB, QC, loudness
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for i in $(seq -w 1 15); do echo "file '$PWD/chunks/chunk-${i}.mp4'"; done > out/concat.txt
+          ffmpeg -y -v error -f concat -safe 0 -i out/concat.txt -c copy -movflags +faststart out/full.mp4
+          ffmpeg -y -v error -i out/full.mp4 -c:v libx264 -preset medium -crf 26 -pix_fmt yuv420p -r 24 \
+            -c:a aac -b:a 128k -movflags +faststart out/Digital-Nerd-Episode4-Upload.mp4
+          DUR="$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/Digital-Nerd-Episode4-Upload.mp4)"
+          SIZE="$(stat -c%s out/Digital-Nerd-Episode4-Upload.mp4)"
+          echo "duration=$DUR size=$SIZE"
+          python3 -c "import sys; d=float('$DUR'); s=int('$SIZE'); assert 500<d<760, d; assert s<110_000_000, s"
+          ffmpeg -hide_banner -i out/Digital-Nerd-Episode4-Upload.mp4 -vn -af loudnorm=print_format=json -f null - 2> out/loudnorm.txt || true
+          grep -A3 '"input_i"' out/loudnorm.txt || true
+          python3 - <<'PY'
+          import subprocess
+          files=[f"dl/qc-{i:02d}.jpg" for i in range(1,16)]
+          cmd=["ffmpeg","-y","-v","error"]
+          for f in files: cmd+=["-i",f]
+          fc="".join(f"[{i}]scale=1280:-1[q{i}];" for i in range(15))+"".join(f"[q{i}]" for i in range(15))+"vstack=inputs=15,scale=1280:-1[out]"
+          subprocess.run(cmd+["-filter_complex",fc,"-map","[out]","out/qc-sheet.jpg"],check=True)
+          PY
+          sha256sum out/Digital-Nerd-Episode4-Upload.mp4 | tee out/SHA256SUMS.txt
+      - name: Gofile upload + parts branch ep4-final (final video is public by design)
+        run: |
+          set -euo pipefail
+          cd out
+          SERVER="$(curl -s https://api.gofile.io/servers | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['servers'][0]['name'])" 2>/dev/null || echo upload)"
+          curl -s -F "file=@Digital-Nerd-Episode4-Upload.mp4" "https://${SERVER}.gofile.io/uploadFile" > gofile-response.json || \
+          curl -s -F "file=@Digital-Nerd-Episode4-Upload.mp4" "https://upload.gofile.io/uploadFile" > gofile-response.json
+          cat gofile-response.json; echo
+          LINK="$(python3 -c "import json;d=json.load(open('gofile-response.json'));print(d.get('data',{}).get('downloadPage','FAILED'))")"
+          echo "GOFILE=$LINK"
+          split -b 18M -d Digital-Nerd-Episode4-Upload.mp4 Digital-Nerd-Episode4-Upload.mp4.part-
+          DUR="$(ffprobe -v error -show_entries format=duration -of csv=p=0 Digital-Nerd-Episode4-Upload.mp4)"
+          SIZE="$(stat -c%s Digital-Nerd-Episode4-Upload.mp4)"
+          SHA="$(cut -d' ' -f1 SHA256SUMS.txt)"
+          printf '# Episode 4 final\n\n- gofile: %s\n- file: Digital-Nerd-Episode4-Upload.mp4 (1280x720 crf26 AAC128k)\n- duration_s: %s\n- bytes: %s\n- sha256: %s\n- render run: %s\n' \
+            "$LINK" "$DUR" "$SIZE" "$SHA" "${{ github.run_id }}" > RESULT.md
+          cat RESULT.md
+          mkdir -p /tmp/final-branch
+          cp Digital-Nerd-Episode4-Upload.mp4.part-* RESULT.md SHA256SUMS.txt gofile-response.json loudnorm.txt qc-sheet.jpg /tmp/final-branch/
+          cp ../dl/qc-*.jpg /tmp/final-branch/ || true
+          cd /tmp/final-branch && git init -q -b ep4-final
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Ep4 final parts + RESULT (run ${{ github.run_id }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ep4-final
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: episode4-final
+          path: out/Digital-Nerd-Episode4-Upload.mp4
+          retention-days: 7
+          if-no-files-found: warn
