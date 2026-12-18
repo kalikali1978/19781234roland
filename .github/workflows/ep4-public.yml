@@ -11,6 +11,10 @@ on:
         description: '"all" (15) or list like 01,02'
         required: true
         default: "all"
+      narration_run:
+        description: 'Reuse encrypted narration artifacts from this run id (blank = regenerate)'
+        required: false
+        default: "50246194360"
 permissions:
   contents: write
   actions: read
@@ -33,6 +37,7 @@ jobs:
           PY
 
   narration:
+    if: inputs.narration_run == ''
     needs: setup
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -101,6 +106,7 @@ jobs:
 
   render:
     needs: [setup, narration]
+    if: ${{ !cancelled() && needs.setup.result == 'success' && (needs.narration.result == 'success' || needs.narration.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -116,9 +122,17 @@ jobs:
           python3 -m pip install -q --no-cache-dir numpy
           google-chrome --version; node --version; ffmpeg -version | head -1
       - uses: actions/download-artifact@v4
+        if: inputs.narration_run == ''
         with:
           name: processed-enc-${{ matrix.chunk }}
           path: enc
+      - uses: actions/download-artifact@v4
+        if: inputs.narration_run != ''
+        with:
+          name: processed-enc-${{ matrix.chunk }}
+          path: enc
+          run-id: ${{ inputs.narration_run }}
+          github-token: ${{ github.token }}
       - name: Decrypt narration chunk
         env:
           EP4_AES_KEY: ${{ secrets.EP4_AES_KEY }}
