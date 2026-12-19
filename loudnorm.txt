@@ -1,0 +1,47 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'out/Digital-Nerd-Episode6-Upload.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf62.3.100
+  Duration: 00:08:17.97, start: 0.000000, bitrate: 604 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuvj420p(pc, bt470bg/unknown/unknown, progressive), 1280x720 [SAR 1:1 DAR 16:9], 484 kb/s, 24 fps, 24 tbr, 12288 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc62.11.100 libx264
+    Side data:
+      ICC Profile
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 24000 Hz, mono, fltp, 115 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Stream mapping:
+  Stream #0:1 -> #0:0 (aac (native) -> pcm_s16le (native))
+Press [q] to stop, [?] for help
+Output #0, null, to 'pipe:':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf62.3.100
+  Stream #0:0(und): Audio: pcm_s16le, 192000 Hz, mono, s16, 3072 kb/s (default)
+    Metadata:
+      encoder         : Lavc62.11.100 pcm_s16le
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+size=N/A time=00:00:50.71 bitrate=N/A speed= 101x elapsed=0:00:00.50    size=N/A time=00:01:42.25 bitrate=N/A speed= 102x elapsed=0:00:01.00    size=N/A time=00:02:33.55 bitrate=N/A speed= 102x elapsed=0:00:01.50    size=N/A time=00:03:26.25 bitrate=N/A speed= 103x elapsed=0:00:02.00    size=N/A time=00:04:19.35 bitrate=N/A speed= 104x elapsed=0:00:02.50    size=N/A time=00:05:12.54 bitrate=N/A speed= 104x elapsed=0:00:03.00    size=N/A time=00:06:05.70 bitrate=N/A speed= 104x elapsed=0:00:03.50    size=N/A time=00:06:58.47 bitrate=N/A speed= 105x elapsed=0:00:04.00    size=N/A time=00:07:50.74 bitrate=N/A speed= 105x elapsed=0:00:04.50    [Parsed_loudnorm_0 @ 0x7f4710002080] 
+{
+	"input_i" : "-16.39",
+	"input_tp" : "-0.63",
+	"input_lra" : "2.10",
+	"input_thresh" : "-26.65",
+	"output_i" : "-24.02",
+	"output_tp" : "-8.25",
+	"output_lra" : "2.00",
+	"output_thresh" : "-34.27",
+	"normalization_type" : "dynamic",
+	"target_offset" : "0.02"
+}
+[out#0/null @ 0x55cafb6aed00] video:0KiB audio:187200KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+size=N/A time=00:08:17.97 bitrate=N/A speed= 105x elapsed=0:00:04.75    
