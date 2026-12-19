@@ -178,7 +178,7 @@ jobs:
 
   assemble:
     needs: render
-    if: inputs.chunks == 'all'
+    if: ${{ !cancelled() && inputs.chunks == 'all' && needs.render.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
