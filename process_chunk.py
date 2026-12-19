@@ -52,7 +52,21 @@ for s in segs:
         words.append({"w": wd.word.strip(), "s": round(wd.start, 3), "e": round(wd.end, 3)})
 json.dump(words, open(f"out/words_{cid}.json", "w"), indent=1)
 
-def norm(s): return re.sub(r"[^a-z0-9 ]", " ", s.lower()).split()
+ONES=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"]
+TENS=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"]
+def _nw(n):
+    if n<20: return ONES[n]
+    if n<100: return TENS[n//10]+((" "+ONES[n%10]) if n%10 else "")
+    if n<1000: return ONES[n//100]+" hundred"+((" "+_nw(n%100)) if n%100 else "")
+    if n<1000000: return _nw(n//1000)+" thousand"+((" "+_nw(n%1000)) if n%1000 else "")
+    return _nw(n//1000000)+" million"+((" "+_nw(n%1000000)) if n%1000000 else "")
+def norm(s):
+    s=s.lower().replace(",","")
+    s=re.sub(r"(\d+)\.(\d+)", lambda m: _nw(int(m.group(1)))+" point "+" ".join(ONES[int(d)] for d in m.group(2)), s)
+    out=[]
+    for t in re.sub(r"[^a-z0-9 ]"," ",s).split():
+        out += _nw(int(t)).split() if t.isdigit() else [t]
+    return out
 asr = " ".join(lines)
 ratio = difflib.SequenceMatcher(None, norm(text), norm(asr)).ratio()
 report = {"chunk": cid, "ratio": round(ratio, 3), "duration": round(dur, 3),
