@@ -52,41 +52,7 @@ for s in segs:
         words.append({"w": wd.word.strip(), "s": round(wd.start, 3), "e": round(wd.end, 3)})
 json.dump(words, open(f"out/words_{cid}.json", "w"), indent=1)
 
-# ASR writes digits ("1,000", "2027", "1st"); the script spells numbers out
-# ("one thousand", "twenty twenty seven", "first"). Expand digit tokens to
-# words on BOTH sides so they compare equal. ASR gate stays 0.80.
-_ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
-_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
-_ORD = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth",
-        "nine": "ninth", "twelve": "twelfth", "twenty": "twentieth", "thirty": "thirtieth",
-        "forty": "fortieth", "fifty": "fiftieth", "sixty": "sixtieth", "seventy": "seventieth",
-        "eighty": "eightieth", "ninety": "ninetieth", "hundred": "hundredth",
-        "thousand": "thousandth", "million": "millionth", "billion": "billionth"}
-def _card(n):
-    if n < 20: return _ONES[n]
-    if n < 100: return _TENS[n // 10 - 2] + (" " + _ONES[n % 10] if n % 10 else "")
-    if n < 1000: return _ONES[n // 100] + " hundred" + (" " + _card(n % 100) if n % 100 else "")
-    for v, w in ((10**12, "trillion"), (10**9, "billion"), (10**6, "million"), (10**3, "thousand")):
-        if n >= v: return _card(n // v) + " " + w + (" " + _card(n % v) if n % v else "")
-def _num_words(tok):
-    if "." in tok:
-        a, b = tok.split(".", 1)
-        return _card(int(a or 0)) + " point " + " ".join(_ONES[int(d)] for d in b)
-    n = int(tok)
-    if 1900 <= n <= 2099:  # year style: 2027 -> twenty twenty seven
-        hi, lo = divmod(n, 100)
-        if lo == 0: return "two thousand" if n == 2000 else _card(hi) + " hundred"
-        return _card(hi) + " " + ("oh " + _ONES[lo] if lo < 10 else _card(lo))
-    return _card(n)
-def _ord_words(tok):
-    parts = _card(int(tok)).split()
-    parts[-1] = _ORD.get(parts[-1], parts[-1] + "th")
-    return " ".join(parts)
-def norm(s):
-    s = re.sub(r"(?<=\d),(?=\d)", "", s.lower().replace("%", " percent "))  # 1,000 -> 1000
-    s = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", lambda m: _ord_words(m.group(1)), s)
-    s = re.sub(r"\b\d+(?:\.\d+)?\b", lambda m: _num_words(m.group(0)), s)
-    return re.sub(r"[^a-z ]", " ", s).split()
+def norm(s): return re.sub(r"[^a-z0-9 ]", " ", s.lower()).split()
 asr = " ".join(lines)
 ratio = difflib.SequenceMatcher(None, norm(text), norm(asr)).ratio()
 report = {"chunk": cid, "ratio": round(ratio, 3), "duration": round(dur, 3),
