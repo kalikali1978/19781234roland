@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       chunks:
-        description: '"all" (15) or list like 01,02'
+        description: '"all" (20) or list like 01,02'
         required: true
         default: "all"
       narration_run:
@@ -29,7 +29,7 @@ jobs:
           python3 - <<'PY'
           import json, os
           raw = "${{ inputs.chunks }}".strip()
-          all_chunks = [f"{i:02d}" for i in range(1, 16)]
+          all_chunks = [f"{i:02d}" for i in range(1, 21)]
           picked = all_chunks if raw.lower() == "all" else [c.strip().zfill(2) for c in raw.replace(" ", ",").split(",") if c.strip()]
           assert picked and all(c in all_chunks for c in picked), picked
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
@@ -198,7 +198,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p chunks dl
-          for i in $(seq -w 1 15); do
+          for i in $(seq -w 1 20); do
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
               -pass env:EP4_AES_KEY -in "enc/render-chunk-${i}.tar.enc" -out "dl/rc-${i}.tar"
             mkdir -p "dl/rc-${i}" && tar -xf "dl/rc-${i}.tar" -C "dl/rc-${i}"
@@ -211,22 +211,22 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          for i in $(seq -w 1 15); do echo "file '$PWD/chunks/chunk-${i}.mp4'"; done > out/concat.txt
+          for i in $(seq -w 1 20); do echo "file '$PWD/chunks/chunk-${i}.mp4'"; done > out/concat.txt
           ffmpeg -y -v error -f concat -safe 0 -i out/concat.txt -c copy -movflags +faststart out/full.mp4
           ffmpeg -y -v error -i out/full.mp4 -c:v libx264 -preset medium -crf 26 -pix_fmt yuv420p -r 24 \
             -c:a aac -b:a 128k -movflags +faststart out/Digital-Nerd-Episode6-Upload.mp4
           DUR="$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/Digital-Nerd-Episode6-Upload.mp4)"
           SIZE="$(stat -c%s out/Digital-Nerd-Episode6-Upload.mp4)"
           echo "duration=$DUR size=$SIZE"
-          python3 -c "import sys; d=float('$DUR'); s=int('$SIZE'); assert 260<d<760, d; assert s<110_000_000, s"
+          python3 -c "import sys; d=float('$DUR'); s=int('$SIZE'); assert 420<d<600, d; assert s<110_000_000, s"
           ffmpeg -hide_banner -i out/Digital-Nerd-Episode6-Upload.mp4 -vn -af loudnorm=print_format=json -f null - 2> out/loudnorm.txt || true
           grep -A3 '"input_i"' out/loudnorm.txt || true
           python3 - <<'PY'
           import subprocess
-          files=[f"dl/qc-{i:02d}.jpg" for i in range(1,16)]
+          files=[f"dl/qc-{i:02d}.jpg" for i in range(1,21)]
           cmd=["ffmpeg","-y","-v","error"]
           for f in files: cmd+=["-i",f]
-          fc="".join(f"[{i}]scale=1280:-1[q{i}];" for i in range(15))+"".join(f"[q{i}]" for i in range(15))+"vstack=inputs=15,scale=1280:-1[out]"
+          fc="".join(f"[{i}]scale=1280:-1[q{i}];" for i in range(20))+"".join(f"[q{i}]" for i in range(20))+"vstack=inputs=20,scale=1280:-1[out]"
           subprocess.run(cmd+["-filter_complex",fc,"-map","[out]","out/qc-sheet.jpg"],check=True)
           PY
           sha256sum out/Digital-Nerd-Episode6-Upload.mp4 | tee out/SHA256SUMS.txt
