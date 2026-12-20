@@ -1,0 +1,70 @@
+name: milo-narration-fix
+# PUBLIC-SAFE: voice ref ships only as voice.enc (already in repo root),
+# key only in repo secret EP4_AES_KEY. Artifact uploaded ENCRYPTED.
+# Ending-only fix: regenerates the truncated collector/Sold lines as a
+# short chunk for local splice into the existing cloned take.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  narration-fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Decrypt voice reference (secret key, never printed)
+        env:
+          EP4_AES_KEY: ${{ secrets.EP4_AES_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "${EP4_AES_KEY:-}" ] || { echo "::error::EP4_AES_KEY secret is not set"; exit 1; }
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -pass env:EP4_AES_KEY -in voice.enc -out my_voice_ref_30s.wav
+          echo "voice decrypted: $(stat -c%s my_voice_ref_30s.wav) bytes"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: chatterbox-0.1.7-model
+      - name: Install Chatterbox (CPU)
+        env:
+          PIP_NO_CACHE_DIR: "1"
+        run: |
+          pip install --no-cache-dir --quiet torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir --quiet "chatterbox-tts==0.1.7" soundfile
+      - name: Generate ending chunks
+        run: python generate_milo_fix.py
+      - name: Assemble ending preview (0.9s beat, loudnorm -16)
+        run: |
+          set -euo pipefail
+          rm -f my_voice_ref_30s.wav
+          ffmpeg -y -v error -i out/e_ending.wav -i out/f_final.wav \
+            -filter_complex "[0]apad=pad_dur=0.9[e];[e][1]concat=n=2:v=0:a=1[out]" \
+            -map "[out]" -ar 24000 -ac 1 out/milo_ending_raw.wav
+          ffmpeg -y -v error -i out/milo_ending_raw.wav -af loudnorm=I=-16:TP=-1.5:LRA=11 -ar 24000 -ac 1 out/milo-ending.wav
+          for f in out/e_ending.wav out/f_final.wav out/milo-ending.wav; do
+            echo "$f $(ffprobe -v error -show_entries format=duration -of csv=p=0 $f)"
+          done
+      - name: Encrypt artifact
+        env:
+          EP4_AES_KEY: ${{ secrets.EP4_AES_KEY }}
+        run: |
+          set -euo pipefail
+          tar -cf milo-fix.tar -C out e_ending.wav f_final.wav milo-ending.wav
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -pass env:EP4_AES_KEY -in milo-fix.tar -out milo-ending.tar.enc
+          rm -rf out milo-fix.tar
+          ls -lh milo-ending.tar.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milo-ending-enc
+          path: milo-ending.tar.enc
+          retention-days: 3
+          if-no-files-found: error
