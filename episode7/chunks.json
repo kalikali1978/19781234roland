@@ -1,0 +1,147 @@
+[
+ {
+  "chunk": "01",
+  "text": "Your AI song can still play on YouTube. It can still sit in search, still collect views, still look alive. But the steadiest money behind it just got cut off. On December fourth, YouTube started excluding fully AI tracks from subscription payouts. Not deleted. Not banned. Just removed from the pool that paying fans fill every month.",
+  "words": 57
+ },
+ {
+  "chunk": "02",
+  "text": "Here is the sentence that matters, from YouTube's own blog. When fans pay for a music subscription on YouTube, that money should benefit the people who make the music. That is why the company is rolling out changes to exclude tracks that are fully AI from subscription payouts.",
+  "words": 48
+ },
+ {
+  "chunk": "03",
+  "text": "Read that carefully. It does not say every song touched by AI loses money. It says fully AI. That one word is now the border between getting paid from subscribers and getting nothing from them. And five days later, Tidal went much further than YouTube did.",
+  "words": 46
+ },
+ {
+  "chunk": "04",
+  "text": "From December ninth, Tidal rejects new deliveries it identifies as wholly AI-generated, and removes catalog tracks it determines were created entirely with generative AI. YouTube cut a paycheck. Tidal is cutting the song itself out of the store.",
+  "words": 38
+ },
+ {
+  "chunk": "05",
+  "text": "Why would Tidal move that hard? Its own policy gives the numbers. From September through November, forty-three percent of tracks delivered to Tidal were wholly AI-generated. And ninety-six percent of the AI-generated tracks in its catalog received zero streams.",
+  "words": 39
+ },
+ {
+  "chunk": "06",
+  "text": "Think about what that means. Almost half the new music arriving was machine-made, and almost all of it nobody played. Tidal says that flood buries real artists and enables impersonation. It had already removed more than sixty-five thousand tracks flagged for suspected artist-name impersonation.",
+  "words": 44
+ },
+ {
+  "chunk": "07",
+  "text": "So what still pays on YouTube? This part is reported, not written in the official blog. YouTube's music lead told Billboard there is still the ability to earn ad revenue from the ad-supported service for these AI-generated songs. Ads reportedly stay. Subscription money goes.",
+  "words": 44
+ },
+ {
+  "chunk": "08",
+  "text": "He also reportedly said fully AI songs could still appear on editorial playlists if they are new and creative. So this is not a ban, and anyone telling you AI music is finished on YouTube is skipping the fine print. The door that closed is one specific, steady door.",
+  "words": 49
+ },
+ {
+  "chunk": "09",
+  "text": "Now the question that decides your income. What counts as fully AI? YouTube's help page for music partners gives three labels. Fully Gen AI, partly Gen AI, and no Gen AI. Every track your distributor delivers can carry one of those declarations.",
+  "words": 42
+ },
+ {
+  "chunk": "10",
+  "text": "Fully means all of it was created using generative AI. YouTube's own example is simple. A person types a prompt into an AI music generator and downloads the resulting track. Even after many rounds of tweaking prompts, that example still sits on the fully side.",
+  "words": 45
+ },
+ {
+  "chunk": "11",
+  "text": "Partly is where human work survives. Generate a bassline or a string section, then record your own live vocals and instruments over it. Or use AI to brainstorm lyrics and melodies, then record the audio in a studio. Those are YouTube's examples, not my guess.",
+  "words": 45
+ },
+ {
+  "chunk": "12",
+  "text": "And some tools do not count at all. Pitch correction on a live vocal is listed as no Gen AI. Automated AI mastering that adjusts balance and compression is also listed as no Gen AI. The line is about who created the music, not who polished it.",
+  "words": 47
+ },
+ {
+  "chunk": "13",
+  "text": "But here is the trap almost nobody is warning you about. Tidal draws its line differently. Record your own vocals, upload them into a generative tool, let the tool build the instrumentals, and export the final recording from that tool. Tidal says that result is a wholly AI-generated recording.",
+  "words": 49
+ },
+ {
+  "chunk": "14",
+  "text": "Same singer. Same voice. Different workflow, different verdict. On YouTube's examples, live vocals over a generated layer can be partly AI. On Tidal, exporting the finished recording out of the generator can still get the track rejected or removed.",
+  "words": 39
+ },
+ {
+  "chunk": "15",
+  "text": "There is a second trap. Silence does not protect you. YouTube says it may use additional signals beyond your declaration, and if no Gen AI information is provided, it may designate the content as fully or partly Gen AI itself. Leaving the box blank hands the decision to YouTube.",
+  "words": 49
+ },
+ {
+  "chunk": "16",
+  "text": "The December announcement came with two more moves. A detection tool now scans for AI songs simulating a participating artist's singing voice, and that artist chooses whether to request removal or leave the match up. Copying a real singer just became much easier to catch.",
+  "words": 45
+ },
+ {
+  "chunk": "17",
+  "text": "Recommendations are shifting too. YouTube says recommendations on YouTube and YouTube Music connect fans with high quality music made by humans, and reduce the spread of low quality tracks generated by AI. Songs also carry a label when AI plays a significant part in making them.",
+  "words": 46
+ },
+ {
+  "chunk": "18",
+  "text": "Put those three together and the strategy is clear. Fully AI tracks lose subscription money, face weaker discovery, and carry a label. Human-made music gets the pool, the push, and the trust. That is not one policy. That is the whole shelf being rearranged.",
+  "words": 44
+ },
+ {
+  "chunk": "19",
+  "text": "Who gets hit hardest? The mass-upload model. Hundreds of prompt-made songs, delivered everywhere, hoping subscriber streams drip money forever. That model depended on the pool paying for volume. Now the pool pays for people, and Tidal will not even stock the volume.",
+  "words": 42
+ },
+ {
+  "chunk": "20",
+  "text": "Who is safest? The creator who can point to real human work in the recording. Your voice, your instrument, your writing, your session files. AI helping around the edges is a different category from AI replacing the artist completely. Both platforms say that difference matters.",
+  "words": 45
+ },
+ {
+  "chunk": "21",
+  "text": "So here is the playbook. First, audit your catalog honestly. Which tracks are prompt-to-download, and which ones carry real recorded human parts? Do not guess from memory. Open the project files and check what actually made each sound.",
+  "words": 38
+ },
+ {
+  "chunk": "22",
+  "text": "Second, declare accurately through your distributor. Fully, partly, or none. A wrong declaration is not a clever loophole. YouTube can use its own signals, Tidal scans recordings, and Tidal rejects deliveries whose metadata says the track was created only with AI tools.",
+  "words": 42
+ },
+ {
+  "chunk": "23",
+  "text": "Third, change the workflow, not just the label. Record real vocals or instruments. Keep stems, takes, lyric drafts, and session files. If a track is ever questioned, your proof is the process you saved, not an argument you invent afterward.",
+  "words": 40
+ },
+ {
+  "chunk": "24",
+  "text": "Fourth, respect each platform's border separately. A workflow that reads as partly AI in YouTube's examples can still fail on Tidal if the final recording comes out of the generator. One upload-everywhere button no longer means one rule everywhere.",
+  "words": 39
+ },
+ {
+  "chunk": "25",
+  "text": "Fifth, rebuild the money plan. Treat fully AI tracks as ad-supported experiments, not subscription income. And remember channel rules still apply on top of this. Mass-produced, repetitive content has always risked monetization on YouTube, AI or no AI.",
+  "words": 38
+ },
+ {
+  "chunk": "26",
+  "text": "If Tidal flags a track you believe is wrong, there is an appeal. Tidal says you can ask for a review and explain how the recording was made. That appeal is exactly why your session files and takes matter before anything goes wrong.",
+  "words": 43
+ },
+ {
+  "chunk": "27",
+  "text": "Here is what nobody can honestly tell you yet. YouTube has not published the exact test it uses to decide fully AI, a completion date for the rollout, or how many tracks are affected. Anyone selling certainty about that threshold is selling a guess.",
+  "words": 44
+ },
+ {
+  "chunk": "28",
+  "text": "The direction, though, is not a guess. December fourth, YouTube reserved subscription money for human artists. December ninth, Tidal started removing wholly AI music. The platforms are not arguing about whether AI belongs in music. They are deciding whether it gets paid like a person.",
+  "words": 45
+ },
+ {
+  "chunk": "29",
+  "text": "So make the choice with your eyes open. Prompt-only songs can still exist, and ads may still pay something. But the steady pool, the recommendations, and at least one major store now belong to music with a human inside it. Learn. Grow. Earn.",
+  "words": 43
+ }
+]
