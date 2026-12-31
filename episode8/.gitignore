@@ -1,0 +1,6 @@
+# Plain voice / narration must never be committed. Encrypted only.
+my_voice_ref_30s.wav
+out/
+*.tar
+*.wav
+*.mp3
